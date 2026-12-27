@@ -8,8 +8,8 @@
 <title>从门口到窗边 · 陪伴式哨兵机器人</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/room0.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="site.css">
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="site.css?v=photo1">
+<script defer src="app.js?v=photo1"></script>
 </head>
 <body>
 <a class="skip" href="#scene">跳到三维房间</a>
@@ -100,12 +100,17 @@
 <div class="measure"><div><strong>114</strong><span>建模视角</span></div><div><strong>113</strong><span>贴图视角</span></div><div><strong>约 155 万</strong><span>原始网格三角面</span></div></div>
 </div>
 </section>
-<section id="machine">
+<section id="machine" aria-labelledby="machine-title">
 <div class="wide robot">
-<div class="bot-fig"><img id="bot" src="assets/bot.webp" alt="按实车结构制作的机器人整机渲染" loading="lazy" width="1400" height="1260"><p id="botCap" aria-live="polite">按本组实车建模，使用 Blender 渲染</p><button id="swapCar" class="secondary" aria-controls="bot"><svg><use href="#photo"/></svg><span>看实车照片</span></button></div>
-<div class="bot-copy"><h2>镜头转向物体<br>小车跟随行人</h2>
-<p>找物体时，双轴云台可以单独转动。跟人走时，镜头固定朝前，四轮底盘负责对准和前进。</p>
-<div id="parts" aria-label="选择部件"></div>
+<div class="bot-copy"><h2 id="machine-title">镜头转向物体<br>小车跟随行人</h2>
+<p>找物时，云台带着镜头转动。跟人时，镜头固定朝前，底盘负责转向和前进。</p></div>
+<figure class="bot-fig">
+<img id="bot" src="assets/car-side.webp" alt="实车侧面，左侧是摄像头和云台，下方是双层底盘及黄色车轮" loading="lazy" width="1440" height="1080">
+<figcaption id="parts" role="group" aria-label="选择实拍照片"></figcaption>
+</figure>
+<div class="part-help" aria-live="polite" aria-atomic="true">
+<div class="part-heading"><h3 id="botCap">整车实拍</h3><span id="partIndex" aria-hidden="true">01 / 05</span></div>
+<p id="partInfo">摄像头装在车头的双轴云台上。两层底盘分别固定控制板、电池和驱动部件。</p>
 </div>
 </div>
 </section>

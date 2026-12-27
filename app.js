@@ -1,6 +1,7 @@
 'use strict'
 // 通过唯一 ID 读取站点控件。
 const el=id=>document.getElementById(id)
+const entry=new URLSearchParams(location.search)
 const refs=Array.from(document.querySelectorAll('#nav a'))
 let frameIdx=0,lastFrame=-1,pending=0
 const names=['入口','床头','电视墙','窗帘','书桌']
@@ -215,6 +216,7 @@ function fallback(){
  scene?.dispose();scene=null;loaded()
  el('canvas').hidden=true;el('still').hidden=false
  document.body.dataset.mode='images'
+ pressed('skin')
  el('cloud').hidden=el('wire').hidden=true
  el('spots').replaceChildren()
  tip.textContent='多角度静帧 · 左右滑动切换'
@@ -230,7 +232,7 @@ function fallback(){
 }
 // 模型独立加载，网络慢时先提供静态预览和照片对照。
 async function mount(){
- if(!window.WebGL2RenderingContext||new URLSearchParams(location.search).get('view')==='images'){fallback();return}
+ if(!window.WebGL2RenderingContext||entry.get('view')==='images'){fallback();return}
  tip.textContent='正在加载三维房间…'
  slowLink=setTimeout(()=>{el('lite').hidden=false},4500)
  try{
@@ -246,6 +248,10 @@ async function mount(){
   resize()
  }catch(e){fallback()}
 }
+// 由汇报直接进入选中的显示方式，普通扫码仍打开完整房间。
+const startView=entry.get('view')
+if(startView==='compare'){chooseFrame(16);photo(true)}
+if(startView==='cloud'||startView==='wire')el(startView).click()
 mount()
 
 // 只在导航按钮打开时显示移动端目录。
@@ -265,47 +271,46 @@ function markSection(){
 }
 document.addEventListener('scroll',markSection,{passive:true});markSection()
 el('wipe').oninput=e=>{el('depth').style.setProperty('--w',e.target.value+'%')}
+// 整车和四个部件都来自本组实拍。每张照片与说明、替代文本共用同一条记录。
 const parts=[
- ['双轴云台','两只舵机分别控制水平和俯仰。跟踪板根据目标框中心的偏差短时转动，等新画面到达后再修正。','相机与云台的 Blender 近景'],
- ['控制与声音','两块 ESP32 分管跟踪和声音。电脑通过 Wi-Fi 收画面，经 USB 收发音频，扬声器播放合成的回答。','上层控制与供电系统的 Blender 视图'],
- ['四轮底盘','Arduino UNO 接收人体位置，控制两侧电机转向和前进。手动接管后，蓝牙指令决定行驶方向。','车身下层与驱动轮的 Blender 近景']
+ ['整车','side','整车实拍',el('partInfo').textContent,el('bot').alt],
+ ['云台','head','双轴云台','一个舵机带着镜头左右转，另一个控制俯仰。每次转动后，跟踪板等待新画面，再按目标框的偏差修正。','摄像头固定在上下两只舵机组成的云台上'],
+ ['主控','board','ESP32 开发板','两块 ESP32 分管跟踪和声音。电脑通过 Wi-Fi 接收画面，识别出目标后把位置发回车上。','本组使用的 ESP32 开发板与两侧排针'],
+ ['声音','sound','麦克风、功放与扬声器','左边的麦克风拾音，声音板通过 USB 把录音传给电脑。电脑合成回答后，声音经中间的功放从右侧扬声器播出。','从左到右依次为麦克风、功放和扬声器'],
+ ['底盘','wheels','四轮底盘','Arduino UNO 分别控制左右轮组。人偏向一侧时，左右轮反向短转。车头对准、距离仍远时，两侧车轮一同前进。','从车尾侧面看到的驱动轮、电机与双层车架']
 ]
-// 部件按钮在整机和局部模型间切换，保留真实零件对照。
-function robot(idx,real=false){
- const photo=el('bot')
- photo.classList.toggle('real',real)
- photo.classList.add('loading')
- photo.onload=photo.onerror=()=>photo.classList.remove('loading')
- photo.src=real?'assets/vehicle.webp':idx<0?'assets/bot.webp':'assets/bot'+idx+'.webp'
- photo.alt=real?'哨兵机器人侧面实物照片，双层底盘上安装了摄像头、云台、电池和扬声器':idx<0?'整机渲染':parts[idx][2]
- el('botCap').textContent=real?'第五组实车侧面照，已去除背景':idx<0?'按本组实车建模，使用 Blender 渲染':parts[idx][2]
- el('swapCar').querySelector('span').textContent=real?'看整机模型':'看实车照片'
- el('swapCar').querySelector('use').setAttribute('href',real?'#box':'#photo')
- for(const [i,btn] of Array.from(document.querySelectorAll('.part-btn')).entries()){
-  btn.setAttribute('aria-pressed',String(i===idx))
-  btn.setAttribute('aria-expanded',String(i===idx))
-  btn.lastChild.textContent=i===idx?'−':'+'
-  btn.nextElementSibling.hidden=i!==idx
- }
+const partButtons=[]
+// 点按或键盘操作沿用同一套选中状态，主图维持固定比例。
+function showPart(index){
+ const [,name,title,desc,alt]=parts[index]
+ const pic=el('bot')
+ if(pic.dataset.view===name)return
+ pic.dataset.view=name
+ pic.classList.add('loading')
+ pic.onload=pic.onerror=()=>pic.classList.remove('loading')
+ pic.src='assets/car-'+name+'.webp'
+ pic.alt=alt
+ el('botCap').textContent=title
+ el('partInfo').textContent=desc
+ el('partIndex').textContent=String(index+1).padStart(2,'0')+' / '+String(parts.length).padStart(2,'0')
+ partButtons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)))
 }
-parts.forEach(([title,desc],i)=>{
- const b=document.createElement('button')
- b.className='part-btn';b.innerHTML='<span>'+title+'</span><b aria-hidden="true">+</b>'
- b.setAttribute('aria-controls','part'+i)
- const p=document.createElement('p');p.id='part'+i;p.className='part-help';p.hidden=true
- p.textContent=desc
- if(i===1){
-  const img=document.createElement('img');img.src='assets/part2.webp';img.alt='麦克风、功放和扬声器实拍';img.loading='lazy'
-  const board=document.createElement('img');board.src='assets/part1.webp';board.alt='ESP32 开发板实拍';board.loading='lazy'
-  p.prepend(img,board)
- }else if(i===0){
-  const img=document.createElement('img');img.src='assets/part0.webp';img.alt='云台实物';img.loading='lazy';p.prepend(img)
+parts.forEach(([title,file],i)=>{
+ const btn=document.createElement('button'),thumb=document.createElement('img')
+ btn.className='part-btn'
+ btn.setAttribute('aria-controls','bot botCap partInfo')
+ thumb.alt='';thumb.loading='lazy';thumb.width=112;thumb.height=84
+ thumb.src='assets/car-'+file+'.webp'
+ btn.append(thumb,title)
+ btn.onclick=()=>showPart(i)
+ btn.onkeydown=e=>{
+  const next={ArrowLeft:(i+parts.length-1)%parts.length,ArrowRight:(i+1)%parts.length,Home:0,End:parts.length-1}[e.key]
+  if(next===undefined)return
+  e.preventDefault();partButtons[next].focus();showPart(next)
  }
- el('parts').append(b,p)
- b.onclick=()=>robot(b.getAttribute('aria-pressed')==='true'?-1:i)
+ partButtons.push(btn);el('parts').append(btn)
 })
-el('swapCar').onclick=()=>robot(-1,!el('bot').classList.contains('real'))
-robot(-1)
+showPart(0)
 // 互斥按钮使用 aria-pressed，保证键盘与触屏得到相同结果。
 function bindChoice(key,change){
  const buttons=Array.from(document.querySelectorAll('[data-'+key+']'))
@@ -323,6 +328,11 @@ bindChoice('demo',id=>{
  if(id!=='drive')video.pause()
  if(id!=='voice')stopSound()
 })
+// 仅允许选择页面现有的演示，避免用外部参数拼接选择器或媒体地址。
+if(entry.has('demo')){
+ const selectedDemo=Array.from(document.querySelectorAll('[data-demo]')).find(b=>b.dataset.demo===entry.get('demo'))
+ selectedDemo?.click()
+}
 const plot=el('pca')
 let selected=0,theta=-.285,phi=.25,points=[]
 // 直接在原来的三个主成分上做正交投影，不把散点距离当作检测得分。
