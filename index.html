@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fb">
+<meta name="description" content="上海交通大学工程学导论第五组的陪伴式哨兵机器人。拖动查看房间，沿着手持镜头的路线重放三维重建，再探索视觉、语音与人体跟随。">
+<title>从门口到窗边 · 陪伴式哨兵机器人</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/room0.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="site.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#scene">跳到三维房间</a>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4q0-1 1.3-.5l13 7.6q1.2.8 0 1.5l-13 7.7q-1.3.7-1.3-.6z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="restore" viewBox="0 0 24 24"><path d="M3 4v6h6m-5.4-.5a8.5 8.5 0 1 1 .9 7"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3.5 9V3.5H9m6 0h5.5V9m0 6v5.5H15m-6 0H3.5V15"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="spin" viewBox="0 0 24 24"><path d="M9 6C5 6.6 2 8.6 2 12s3.6 5.8 10 5.8S22 15.5 22 12s-3-5.4-7-6M8 15l4 2.8-4 3.3M12 3v9"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><g stroke-width="3"><path d="M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1"/></g></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M12 2 2 9l4 11 13 1 3-14zM12 2l2 11-8 7L12 2M2 9l12 4 8-6m-8 6 5 8"/></symbol>
+<symbol id="plan" viewBox="0 0 24 24"><path d="M3 3h18v18H3zm0 8h7V3m4 18v-9h7"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><path d="M3 6h4l1.5-2h7L17 6h4v14H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.58.11.78-.24.78-.55v-2.2c-3.2.7-3.88-1.34-3.88-1.34-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.68 1.24 3.34.95.11-.74.41-1.24.73-1.53-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.2-3.1-.12-.29-.52-1.46.12-3.04 0 0 .97-.31 3.16 1.18a11.15 11.15 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.64 1.58.24 2.75.12 3.04.75.81 1.2 1.84 1.2 3.1 0 4.42-2.69 5.41-5.26 5.69.41.36.79 1.06.79 2.14v3.18c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+</svg>
+<header class="mast"><div class="wide row">
+<a href="#room" class="brand"><img src="mark.svg" width="38" height="38" alt="">陪伴式哨兵机器人</a>
+<nav id="nav" aria-label="站内导航"><a href="#room" aria-current="location">三维重建</a><a href="#machine">车体设计</a><a href="#demo">实机演示</a><a href="#team">项目团队</a></nav>
+<a class="repo" href="https://github.com/Dianyu-yin/sentinel-3d" aria-label="在 GitHub 查看网站源码" rel="noopener" target="_blank"><svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#arrow"/></svg></a>
+<button id="menu" aria-label="打开导航" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></svg></button>
+</div></header>
+<main>
+<section id="room" aria-label="客房三维重建">
+<div class="view" id="view">
+<div class="desk"></div>
+<div class="wide stage">
+<div class="intro">
+<p class="course"><span>上海交通大学</span>工程学导论 · 第五组</p>
+<h1>从门口<br>到窗边</h1>
+<p class="lead">两段手持录像，114 个视角。<br>沿拍摄路线，回看这间客房的<br class="extra">三维重建过程。</p>
+<button id="start" class="primary"><svg><use href="#play"/></svg><span>播放重建</span></button>
+</div>
+<div id="scene" tabindex="0" role="region" aria-busy="true" aria-label="三维客房，拖动旋转、双指缩放。方向键旋转，加减号缩放，Home 复位。">
+<div class="shadow"></div>
+<svg class="dial" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="345"/><circle cx="400" cy="400" r="385" pathLength="360" stroke-width="8" stroke-dasharray=".15 1.85"/><circle cx="400" cy="400" r="384" pathLength="360" stroke-width="17" stroke-dasharray=".2 14.8"/><path d="M0 400h800M400 0v800" stroke-dasharray="4 9"/></svg>
+<img id="still" src="assets/room0.webp" width="1100" height="1100" alt="客房三维模型，床在左侧，窗边有一张长书桌" fetchpriority="high">
+<canvas id="canvas" hidden aria-label="可旋转的房间模型"></canvas>
+<div id="original" role="group" aria-label="同机位对照" hidden>
+<div class="duo">
+<figure><figcaption>实拍画面</figcaption><img id="frame" src="assets/step00.webp" width="246" height="437" alt="原片选定画面"></figure>
+<figure><figcaption>同机位重建</figcaption><img id="reproject" src="assets/render00.webp" loading="lazy" width="294" height="518" alt="从估计机位观看实景网格"></figure>
+</div>
+<div class="pair-nav"><button id="prev" aria-label="上个机位"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><span id="frameText" aria-live="polite">入口</span><button id="next" aria-label="下个机位"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+<button id="closePhoto" aria-label="关闭实拍对照"><svg><use href="#cross"/></svg></button>
+</div>
+<div id="spots" aria-label="房间观察位置"></div>
+<div class="modes" role="group" aria-label="模型显示方式，俯视可与其他模式同时使用">
+<button id="skin" aria-pressed="true"><svg><use href="#box"/></svg>纹理</button>
+<button id="cloud" aria-pressed="false"><svg><use href="#dots"/></svg>点云</button>
+<button id="wire" aria-pressed="false"><svg><use href="#grid"/></svg>网格</button>
+<button id="top" aria-pressed="false"><svg><use href="#plan"/></svg>俯视</button>
+</div>
+<span id="viewInfo" aria-hidden="true" hidden></span><div class="tools">
+<button title="放大" aria-label="放大" id="plus"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+<button title="缩小" aria-label="缩小" id="minus"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+<button title="回到初始视角" aria-label="重置视角" id="reset"><svg><use href="#restore"/></svg></button>
+<button title="全屏查看" aria-label="全屏查看" id="expand" aria-pressed="false"><svg><use href="#full"/></svg></button>
+</div>
+<div id="sceneTip" role="status"><svg><use href="#spin"/></svg><span>拖动旋转，滚轮缩放</span><a id="lite" href="?view=images#room" hidden>改看静帧</a></div>
+</div>
+</div>
+<div class="wide track" id="track">
+<div class="track-head">
+<button class="circle" aria-label="播放重建" id="replay"><svg><use href="#play"/></svg></button>
+<div><b id="place">拍摄路线</b><span id="time">00:00 / 00:21</span></div>
+</div>
+<div class="strip"><div id="reel" aria-hidden="true"></div><div id="needle"></div><input type="range" id="seek" aria-label="重建进度" min="0" max="2100" value="0" step="1"></div>
+<button id="compare" class="secondary"><svg><use href="#photo"/></svg><span>实拍对照</span></button>
+</div>
+
+<noscript>请在浏览器中开启 JavaScript 以旋转房间。上图为完整的重建结果。</noscript>
+</div>
+<div class="wide explain">
+<div class="ex-copy">
+<h2>两段录像，<br>同一个桌角</h2>
+<p>两次绕过床尾，镜头都拍到了窗边的书桌。我们用桌角等重叠特征校对两段录像的相机位置，再把它们拼进同一个坐标系。</p>
+<p>VGGT 估计相机位姿和每个像素的深度，TSDF 融合多帧深度，生成表面网格。最后，把照片里的颜色贴回网格。</p>
+<small>本组在电脑上离线重建。网页用轻量网格显示纹理，点云取自网格顶点。机位由模型估计，深色缺口为未显示的表面。房间仅有相对尺度。</small>
+</div>
+<figure class="depth-instrument">
+<div id="depth"><img src="assets/camera.webp" loading="lazy" width="590" height="1049" alt="实拍中的床和书桌"><img src="assets/depth.webp" loading="lazy" width="294" height="518" alt="同一帧的相对深度图，近处亮，远处暗"><i></i><input id="wipe" aria-label="对比实拍与深度" type="range" min="0" max="100" value="48"></div>
+<figcaption>拖动白线对比实拍与深度，亮处更近。</figcaption>
+</figure>
+<div class="measure"><div><strong>114</strong><span>建模视角</span></div><div><strong>113</strong><span>贴图视角</span></div><div><strong>约 155 万</strong><span>原始网格三角面</span></div></div>
+</div>
+</section>
+<section id="machine">
+<div class="wide robot">
+<div class="bot-fig"><img id="bot" src="assets/bot.webp" alt="按实车结构制作的机器人整机渲染" loading="lazy" width="1400" height="1260"><p id="botCap" aria-live="polite">按本组实车建模，使用 Blender 渲染</p><button id="swapCar" class="secondary" aria-controls="bot"><svg><use href="#photo"/></svg><span>看实车照片</span></button></div>
+<div class="bot-copy"><h2>镜头转向物体<br>小车跟随行人</h2>
+<p>找物体时，双轴云台可以单独转动。跟人走时，镜头固定朝前，四轮底盘负责对准和前进。</p>
+<div id="parts" aria-label="选择部件"></div>
+</div>
+</div>
+</section>
+<section id="demo" class="wide experiments">
+<div class="exp-head"><h2>看小车怎么判断</h2>
+<div class="choose" role="group" aria-label="选择实机演示"><button data-demo="objects" aria-pressed="true">目标检测</button><button data-demo="vision" aria-pressed="false">颜色词</button><button data-demo="voice" aria-pressed="false">语气识别</button><button data-demo="drive" aria-pressed="false">人体跟随</button></div>
+</div>
+<article id="objects" class="trial">
+<div class="sample">
+<div id="detectImage"><img id="targetPhoto" loading="lazy" src="assets/desk.jpg" width="1280" height="853" alt="手机、电脑和咖啡杯等物品放在木桌上"><div id="boxLayer"></div></div>
+<div class="sample-controls"><div class="switch" role="group" aria-label="选择实验照片"><button data-sample="desk.jpg" aria-pressed="true">桌面</button><button data-sample="camera.webp" aria-pressed="false">客房</button></div>
+<a href="https://www.pexels.com/photo/black-android-smartphone-near-black-coffee-cup-1028441/" id="photoSource" target="_blank" rel="noopener">Vlad Bagacian / Pexels</a><span id="frameSource" hidden>本组手持录像帧</span></div>
+</div>
+<div class="detect-copy"><h3>你想让镜头找什么？</h3>
+<p>点选下方物品，查看它在照片中的位置。</p>
+<div id="terms" role="group" aria-label="已收录物体"></div>
+<div id="found" role="status"></div>
+<small>点选物品可查看 Grounding DINO Tiny 的预检测结果。这里选用得分不低于 0.40 的样例，分数表示图文匹配程度。</small></div>
+</article>
+<article id="vision" class="trial" hidden>
+<div class="plot"><svg id="pca" viewBox="0 0 600 410" role="img" aria-label="红蓝词向量的三维投影，可拖动旋转" tabindex="0"></svg><div class="legend"><span>red</span><span>blue</span><span>独立名词</span></div></div>
+<div><h3>只改一个颜色词</h3>
+<p>两支笔同时入镜，只替换颜色词。试着切换下方目标，看看同一帧里两支笔的匹配分数。</p>
+<div class="switch" aria-label="切换目标词"><button data-pen="0" aria-pressed="true">red pen</button><button data-pen="1" aria-pressed="false">blue pen</button></div>
+<div class="bars"><label>红笔<i><b></b></i><output></output></label><label>蓝笔<i><b></b></i><output></output></label></div>
+<small>本组第 653 帧的模型得分。散点图展示 92 个文本向量，拖动可以换个角度看。实际选框由 Grounding DINO Tiny 完成。</small></div>
+</article>
+<article id="voice" class="trial" hidden>
+<div id="sounds"><figure><img src="assets/mel0.webp" loading="lazy" width="298" height="80" alt="第一段三秒原声的梅尔频谱"><figcaption>录音 A　平静</figcaption></figure><figure><img src="assets/mel1.webp" loading="lazy" width="298" height="80" alt="第二段三秒原声的梅尔频谱"><figcaption>录音 B　生气</figcaption></figure></div>
+<div><h3>“我终于找到你了。”</h3><p>同一句话，语气有何不同？SenseVoice 从频谱变化中估计语气。Qwen 结合语气和转写文本作答，ChatTTS 合成语音。</p>
+<div class="switch"><button data-answer="0" aria-pressed="true">录音 A</button><button data-answer="1" aria-pressed="false">录音 B</button></div>
+<div class="listeners"><button id="listen" aria-pressed="false"><svg><use href="#play"/></svg><span>听原声</span></button><button id="listenReply" aria-pressed="false"><svg><use href="#play"/></svg><span>听回答</span></button></div>
+<output id="playing" role="status"></output>
+<div id="replyCaption"></div><blockquote id="answer"></blockquote><small>两段原声各 3 秒。频谱越亮，频带能量越高。语气标签来自模型估计。录音 B 只播放回答的结尾。</small></div>
+</article>
+<article id="drive" class="trial" hidden>
+<video data-src="assets/follow.mp4" poster="assets/follow.webp" playsinline muted preload="none" controls aria-label="小车跟随行人的实机外拍，无声"></video>
+<div><h3>先转向，再跟上</h3><p>小车从车载画面中估计人有多远。人体框越矮，人通常越远。方向连续两帧对准且距离较远时，Arduino UNO 才允许车轮向前转。</p>
+<label class="height-label" for="heightCtrl">人体框占画面高度 <output id="percent"></output></label><input type="range" min="45" max="95" value="65" id="heightCtrl">
+<p id="motion" aria-live="polite"></p><small>拖动滑块模拟已对准的情况。框高低于 70% 时判远，达到 80% 时停止前进，中间沿用上次判断。丢失目标后停车，按下 STOP 可以交回蓝牙遥控。</small></div>
+</article>
+</section>
+<footer id="team"><div class="wide foot">
+<div><h2>陪伴式哨兵机器人</h2><p>上海交通大学　工程学导论第五组</p>
+<p class="names">殷殿宇　郭晨颖　李姝源　张嘉熠<br>指导老师　刘振宇</p></div>
+<div class="references"><h3>研究与实现</h3>
+<p>我们沿用 R³-Seg 的类别图思路，让新类别从相邻节点获得语义线索，再由 Grounding DINO Tiny 在画面中定位目标。</p>
+<a href="https://arxiv.org/abs/2612.05079v2">R³-Seg <svg><use href="#arrow"/></svg></a>
+<a href="https://arxiv.org/abs/2303.05499">Grounding DINO <svg><use href="#arrow"/></svg></a>
+<a href="https://arxiv.org/abs/2503.11651">VGGT <svg><use href="#arrow"/></svg></a>
+<a href="https://arxiv.org/abs/2407.04051">SenseVoice <svg><use href="#arrow"/></svg></a></div>
+</div><div class="wide colophon"><span>工程学导论课程成果展　2026</span><a href="#room">回到三维房间　↑</a></div></footer>
+</main>
+</body>
+</html>
