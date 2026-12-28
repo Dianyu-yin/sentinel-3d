@@ -8,8 +8,8 @@
 <title>从门口到窗边 · 陪伴式哨兵机器人</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/room0.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=photo1">
-<script defer src="app.js?v=photo1"></script>
+<link rel="stylesheet" href="site.css?v=scene2">
+<script defer src="app.js?v=scene2"></script>
 </head>
 <body>
 <a class="skip" href="#scene">跳到三维房间</a>
@@ -114,44 +114,56 @@
 </div>
 </div>
 </section>
-<section id="demo" class="wide experiments">
-<div class="exp-head"><h2>看小车怎么判断</h2>
-<div class="choose" role="group" aria-label="选择实机演示"><button data-demo="objects" aria-pressed="true">目标检测</button><button data-demo="vision" aria-pressed="false">颜色词</button><button data-demo="voice" aria-pressed="false">语气识别</button><button data-demo="drive" aria-pressed="false">人体跟随</button></div>
+<section id="demo" class="wide experiment" aria-labelledby="detect-title">
+<h2 id="detect-title">目标检测</h2>
+<div id="objects" class="trial">
+<div id="samples" role="group" aria-label="选择检测照片" aria-busy="true"></div>
+<figure class="sample">
+<div class="photo-frame">
+<div id="detectImage">
+<img id="targetPhoto" loading="lazy" src="assets/desk.jpg" width="1280" height="853" alt="木桌上的手机、电脑和咖啡杯">
+<div id="boxLayer" aria-hidden="true"></div>
 </div>
-<article id="objects" class="trial">
-<div class="sample">
-<div id="detectImage"><img id="targetPhoto" loading="lazy" src="assets/desk.jpg" width="1280" height="853" alt="手机、电脑和咖啡杯等物品放在木桌上"><div id="boxLayer"></div></div>
-<div class="sample-controls"><div class="switch" role="group" aria-label="选择实验照片"><button data-sample="desk.jpg" aria-pressed="true">桌面</button><button data-sample="camera.webp" aria-pressed="false">客房</button></div>
-<a href="https://www.pexels.com/photo/black-android-smartphone-near-black-coffee-cup-1028441/" id="photoSource" target="_blank" rel="noopener">Vlad Bagacian / Pexels</a><span id="frameSource" hidden>本组手持录像帧</span></div>
 </div>
-<div class="detect-copy"><h3>你想让镜头找什么？</h3>
-<p>点选下方物品，查看它在照片中的位置。</p>
-<div id="terms" role="group" aria-label="已收录物体"></div>
-<div id="found" role="status"></div>
-<small>点选物品可查看 Grounding DINO Tiny 的预检测结果。这里选用得分不低于 0.40 的样例，分数表示图文匹配程度。</small></div>
-</article>
-<article id="vision" class="trial" hidden>
+<figcaption class="sample-controls"><b id="sampleName">桌面</b><a id="photoSource" href="https://www.pexels.com/photo/black-android-smartphone-near-black-coffee-cup-1028441/" target="_blank" rel="noopener">Vlad Bagacian / Pexels</a><span id="frameSource" hidden></span></figcaption>
+</figure>
+<div class="detect-copy">
+<div id="terms" role="group" aria-label="选择照片内的物品"></div>
+<output id="found" role="status">正在载入检测结果…</output>
+<small>点选照片和物品，查看 Grounding DINO Tiny 预先检测的结果。这里展示得分不低于 0.40 的精选样例，分数表示图文匹配程度。</small>
+</div>
+</div>
+</section>
+<section id="vision" class="wide experiment" aria-labelledby="vision-title">
+<h2 id="vision-title">颜色词</h2>
+<div class="trial">
 <div class="plot"><svg id="pca" viewBox="0 0 600 410" role="img" aria-label="红蓝词向量的三维投影，可拖动旋转" tabindex="0"></svg><div class="legend"><span>red</span><span>blue</span><span>独立名词</span></div></div>
 <div><h3>只改一个颜色词</h3>
 <p>两支笔同时入镜，只替换颜色词。试着切换下方目标，看看同一帧里两支笔的匹配分数。</p>
 <div class="switch" aria-label="切换目标词"><button data-pen="0" aria-pressed="true">red pen</button><button data-pen="1" aria-pressed="false">blue pen</button></div>
 <div class="bars"><label>红笔<i><b></b></i><output></output></label><label>蓝笔<i><b></b></i><output></output></label></div>
 <small>本组第 653 帧的模型得分。散点图展示 92 个文本向量，拖动可以换个角度看。实际选框由 Grounding DINO Tiny 完成。</small></div>
-</article>
-<article id="voice" class="trial" hidden>
+</div>
+</section>
+<section id="voice" class="wide experiment" aria-labelledby="voice-title">
+<h2 id="voice-title">语气识别</h2>
+<div class="trial">
 <div id="sounds"><figure><img src="assets/mel0.webp" loading="lazy" width="298" height="80" alt="第一段三秒原声的梅尔频谱"><figcaption>录音 A　平静</figcaption></figure><figure><img src="assets/mel1.webp" loading="lazy" width="298" height="80" alt="第二段三秒原声的梅尔频谱"><figcaption>录音 B　生气</figcaption></figure></div>
 <div><h3>“我终于找到你了。”</h3><p>同一句话，语气有何不同？SenseVoice 从频谱变化中估计语气。Qwen 结合语气和转写文本作答，ChatTTS 合成语音。</p>
 <div class="switch"><button data-answer="0" aria-pressed="true">录音 A</button><button data-answer="1" aria-pressed="false">录音 B</button></div>
 <div class="listeners"><button id="listen" aria-pressed="false"><svg><use href="#play"/></svg><span>听原声</span></button><button id="listenReply" aria-pressed="false"><svg><use href="#play"/></svg><span>听回答</span></button></div>
 <output id="playing" role="status"></output>
 <div id="replyCaption"></div><blockquote id="answer"></blockquote><small>两段原声各 3 秒。频谱越亮，频带能量越高。语气标签来自模型估计。录音 B 只播放回答的结尾。</small></div>
-</article>
-<article id="drive" class="trial" hidden>
-<video data-src="assets/follow.mp4" poster="assets/follow.webp" playsinline muted preload="none" controls aria-label="小车跟随行人的实机外拍，无声"></video>
+</div>
+</section>
+<section id="drive" class="wide experiment" aria-labelledby="drive-title">
+<h2 id="drive-title">人体跟随</h2>
+<div class="trial">
+<video width="504" height="736" data-src="assets/follow.mp4" poster="assets/follow.webp" playsinline muted preload="none" controls aria-label="小车跟随行人的实机外拍，无声"></video>
 <div><h3>先转向，再跟上</h3><p>小车从车载画面中估计人有多远。人体框越矮，人通常越远。方向连续两帧对准且距离较远时，Arduino UNO 才允许车轮向前转。</p>
 <label class="height-label" for="heightCtrl">人体框占画面高度 <output id="percent"></output></label><input type="range" min="45" max="95" value="65" id="heightCtrl">
 <p id="motion" aria-live="polite"></p><small>拖动滑块模拟已对准的情况。框高低于 70% 时判远，达到 80% 时停止前进，中间沿用上次判断。丢失目标后停车，按下 STOP 可以交回蓝牙遥控。</small></div>
-</article>
+</div>
 </section>
 <footer id="team"><div class="wide foot">
 <div><h2>陪伴式哨兵机器人</h2><p>上海交通大学　工程学导论第五组</p>

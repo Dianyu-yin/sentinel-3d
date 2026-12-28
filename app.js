@@ -321,17 +321,25 @@ function bindChoice(key,change){
  change(buttons[0].dataset[key])
 }
 const sound=new Audio();sound.preload='none';let trackId=null,voiceSample=0
-bindChoice('demo',id=>{
- for(const a of document.querySelectorAll('.trial'))a.hidden=a.id!==id
- const video=document.querySelector('#drive video')
- if(id==='drive'&&!video.getAttribute('src'))video.src=video.dataset.src
- if(id!=='drive')video.pause()
- if(id!=='voice')stopSound()
-})
-// 仅允许选择页面现有的演示，避免用外部参数拼接选择器或媒体地址。
-if(entry.has('demo')){
- const selectedDemo=Array.from(document.querySelectorAll('[data-demo]')).find(b=>b.dataset.demo===entry.get('demo'))
- selectedDemo?.click()
+// 兼容既有 PPT 的 ?demo=voice#demo 等地址，所有演示在页面中独立可见。
+const section=entry.get('demo')
+if(['vision','voice','drive'].includes(section)&&location.hash==='#demo'){
+ history.replaceState(null,'','#'+section)
+ el(section).scrollIntoView({behavior:'instant'})
+}
+const followVideo=document.querySelector('#drive video')
+followVideo.src=followVideo.dataset.src
+followVideo.onplay=()=>stopSound()
+if(window.IntersectionObserver){
+ // 离开当前演示就停止其播放，避免滚动到下一个独立章节时混响。
+ const observer=new IntersectionObserver(entries=>{
+  for(const row of entries){
+   if(row.isIntersecting)continue
+   if(row.target.id==='voice'&&trackId)stopSound()
+   if(row.target.id==='drive')followVideo.pause()
+  }
+ })
+ for(const id of ['voice','drive'])observer.observe(el(id))
 }
 const plot=el('pca')
 let selected=0,theta=-.285,phi=.25,points=[]
@@ -384,53 +392,118 @@ function follow(){
 el('heightCtrl').oninput=follow
 follow()
 
-let catalog,files=[]
-// 使用当前照片本身的像素范围作归一化坐标，跨屏幕不会移动框的位置。
-function highlight(row){
- const parent=el('boxLayer')
- parent.replaceChildren()
- const valid=row?files.filter(q=>q===row):files
- const activeName=row?.label||'全部'
- el('terms').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===activeName)))
- valid.forEach(q=>{
+let catalog,files=[],requestId=0
+// 给每个标签挑选贴近检测框的空位，优先避开已有文字，保持模型的矩形坐标不变。
+function placeLabels(){
+ const layer=el('boxLayer'),w=layer.clientWidth,h=layer.clientHeight
+ if(!w||!h)return
+ const rectangles=[...layer.children].map(box=>({box,x:box.offsetLeft,y:box.offsetTop,r:box.offsetLeft+box.offsetWidth,b:box.offsetTop+box.offsetHeight}))
+ const used=[]
+ // 计算标签与另一矩形的相交面积，用来比较候选位置。
+ const area=(a,t)=>Math.max(0,Math.min(a.r,t.r)-Math.max(a.x,t.x))*Math.max(0,Math.min(a.b,t.b)-Math.max(a.y,t.y))
+ for(const {box,x,y,r,b} of rectangles){
+  const tag=box.firstChild,tw=tag.offsetWidth,th=tag.offsetHeight
+  const choices=[[x,y-th-2],[r-tw,y-th-2],[x,b+2],[r-tw,b+2],[x,y],[r-tw,y],[x,b-th],[r-tw,b-th],[r+3,y],[x-tw-3,y],[r+3,b-th],[x-tw-3,b-th]]
+  let best
+  for(const [left,top] of choices){
+   const tx=Math.max(2,Math.min(w-tw-2,left)),ty=Math.max(2,Math.min(h-th-2,top))
+   const loc={x:tx-1,y:ty-1,r:tx+tw+1,b:ty+th+1}
+   const cost=used.reduce((sum,rect)=>sum+area(loc,rect)*10000,0)+rectangles.reduce((sum,rect)=>sum+area(loc,rect),0)+Math.abs(tx-left)+Math.abs(ty-top)
+   if(!best||cost<best.cost)best={cost,loc,tx,ty}
+  }
+  used.push(best.loc)
+  tag.style.left=best.tx-x+'px';tag.style.top=best.ty-y+'px'
+ }
+}
+if(window.ResizeObserver)new ResizeObserver(placeLabels).observe(el('detectImage'))
+else window.addEventListener('resize',placeLabels)
+// 支持一个提示词命中多个物件，例如实车左、右两个黄色轮子。
+function highlight(label){
+ const layer=el('boxLayer')
+ layer.replaceChildren()
+ const marks=label?files.filter(q=>q.label===label):files
+ for(const btn of el('terms').children)btn.setAttribute('aria-pressed',String(btn.textContent===(label||'全部')))
+ for(const q of marks){
   const [x,y,r,b]=q.box
-  const span=document.createElement('div')
-  span.className='detbox'
-  Object.assign(span.style,{left:x*100+'%',top:y*100+'%',width:(r-x)*100+'%',height:(b-y)*100+'%'})
+  const box=document.createElement('div')
+  box.className='detbox'
+  Object.assign(box.style,{left:x*100+'%',top:y*100+'%',width:(r-x)*100+'%',height:(b-y)*100+'%'})
   const tag=document.createElement('span')
   tag.textContent=q.label+' '+q.score.toFixed(3)
-  if(y<.13)tag.classList.add('inside')
-  if(['手机','咖啡杯','电视'].includes(q.label))tag.classList.add('below')
-  if(q.label==='手机')tag.classList.add('leftward')
-  if(q.label==='笔')tag.classList.add('pen-tip')
-  if(q.label==='床')tag.classList.add('on-bed')
-  if(x>.7)tag.classList.add('flip')
-  span.appendChild(tag);parent.appendChild(span)
- })
- if(row){
-  el('found').textContent=row.label+'  /  '+row.term+'　匹配得分 '+row.score.toFixed(3)
- }else{
-  el('found').textContent='已显示这张照片的 '+valid.length+' 个示例框'
+  box.appendChild(tag);layer.appendChild(box)
+ }
+ placeLabels()
+ el('found').textContent=label?label+' / '+marks[0].term+'　匹配得分 '+marks.map(v=>v.score.toFixed(3)).join('、'):'已显示这张照片的 '+marks.length+' 个检测框'
+}
+// 等新图解码完成再一起切换说明与框，快速连续选图时只显示最近一次选择。
+async function selectPhoto(sample){
+ const ticket=++requestId,img=el('targetPhoto'),group=el('samples')
+ const {file,source,author}=sample
+ group.setAttribute('aria-busy','true')
+ for(const b of group.children)b.classList.toggle('pending',b.dataset.sample===file)
+ try{
+  if(img.dataset.file||file!=='desk.jpg'){
+   const next=new Image()
+   next.src='assets/'+file
+   await next.decode()
+   if(ticket!==requestId)return
+   img.src=next.src
+  }
+  img.width=sample.width;img.height=sample.height
+  // 首张图按浏览器的懒加载策略到达，图片就绪前不展示悬空的框。
+  const layer=el('boxLayer')
+  layer.hidden=!(img.complete&&img.naturalWidth)
+  img.onload=()=>{layer.hidden=false;placeLabels()}
+  img.onerror=()=>{layer.hidden=true;el('found').textContent='照片未载入，请重新点选。'}
+  img.dataset.file=file;img.alt=sample.alt
+  el('detectImage').style.setProperty('--ratio',sample.width/sample.height)
+  el('sampleName').textContent=sample.title
+  const link=el('photoSource')
+  link.hidden=!source;el('frameSource').hidden=!!source
+  if(source){link.href=source;link.textContent=author+' / Pexels'}
+  else el('frameSource').textContent=author
+  for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.sample===file))
+  files=catalog[file]
+  const labels=Array.from(new Set(files.map(q=>q.label)))
+  el('terms').replaceChildren()
+  for(const label of [...labels,null]){
+   const b=document.createElement('button')
+   b.textContent=label||'全部';b.onclick=()=>highlight(label)
+   el('terms').appendChild(b)
+  }
+  highlight(labels[0])
+ }catch(e){
+  if(ticket===requestId)el('found').textContent='照片暂时无法打开，请再点一次。'
+ }finally{
+  if(ticket===requestId){
+   group.setAttribute('aria-busy','false')
+   for(const b of group.children)b.classList.remove('pending')
+  }
  }
 }
-// 从两组已发布的示例切换图像，载入最直接的目标。
-function selectPhoto(name){
- files=catalog[name]
- const img=el('targetPhoto')
- img.src='assets/'+name
- img.alt=name==='desk.jpg'?'木桌上的手机、电脑、眼镜、咖啡杯、绿植和笔':'客房内的床、电视、窗帘和墙角垃圾桶'
- el('detectImage').classList.toggle('vertical',name==='camera.webp')
- el('photoSource').hidden=name!=='desk.jpg';el('frameSource').hidden=name==='desk.jpg'
- el('terms').replaceChildren()
- for(const q of [...files,null]){
-  const btn=document.createElement('button')
-  btn.textContent=q?q.label:'全部'
-  btn.onclick=()=>highlight(q)
-  el('terms').appendChild(btn)
+// 使用独立小图切换场景，只按需加载点选的照片。左右方向键可连续换图。
+async function samples(){
+ const [boxes,items]=await Promise.all(['detections','samples'].map(name=>fetch('assets/'+name+'.json?v=scene2').then(r=>r.json())))
+ catalog=boxes
+ const group=el('samples')
+ for(const [i,entry] of items.entries()){
+  const btn=document.createElement('button'),icon=document.createElement('img')
+  btn.dataset.sample=entry.file;btn.setAttribute('aria-controls','detectImage terms')
+  btn.setAttribute('aria-pressed','false')
+  icon.alt='';icon.loading='lazy';icon.width=182;icon.height=108
+  icon.src='assets/thumb-'+entry.file.split('.')[0]+'.webp'
+  btn.append(icon,entry.title)
+  btn.onclick=()=>selectPhoto(entry)
+  btn.onkeydown=e=>{
+   const next={ArrowRight:(i+1)%items.length,ArrowLeft:(i+items.length-1)%items.length,Home:0,End:items.length-1}[e.key]
+   if(next===undefined)return
+   e.preventDefault();group.children[next].focus();selectPhoto(items[next])
+  }
+  group.appendChild(btn)
  }
- highlight(files[0])
+ await selectPhoto(items[0])
 }
-fetch('assets/detections.json').then(r=>r.json()).then(data=>{catalog=data;bindChoice('sample',selectPhoto)}).catch(()=>{el('found').textContent='示例数据未能载入，请刷新重试。'})
+samples().catch(()=>{el('samples').setAttribute('aria-busy','false');el('found').textContent='未能读取示例，请刷新后重试。'})
 // 保持音频互斥，切换样例和离开语音面板后立即停止。
 function stopSound(){
  sound.pause();trackId=null
@@ -445,7 +518,7 @@ function stopSound(){
 // 只有在用户点按后才请求对应的原声或合成回答，并显示真实播放进度。
 async function listen(id){
  if(id===trackId){stopSound();return}
- stopSound();trackId=id
+ followVideo.pause();stopSound();trackId=id
  const trigger=el(id),stem=id==='listen'?'input':'reply'
  sound.src='assets/'+stem+voiceSample+'.mp3'
  trigger.setAttribute('aria-pressed','true')
