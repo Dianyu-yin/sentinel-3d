@@ -236,7 +236,7 @@ async function mount(){
  tip.textContent='正在加载三维房间…'
  slowLink=setTimeout(()=>{el('lite').hidden=false},4500)
  try{
-  const {createViewer}=await import('./lib/viewer.js?v=depth3')
+  const {createViewer}=await import('./lib/viewer.js?v=depth4')
   scene=await createViewer(el('scene'),el('canvas'),{measure,drag,feedback,load,topOff})
   loaded();el('canvas').hidden=false;el('still').hidden=true
   document.body.dataset.mode='interactive'
@@ -259,7 +259,6 @@ function fusionPictures(){
  el('fxSteps').hidden=el('fxViews').hidden=el('fxSplitter').hidden=el('fxScan').hidden=true
  el('fxStory').hidden=false
  el('fxStory').innerHTML='<strong>TSDF 融合结果</strong><span>114 个视角的深度融合成同一间房。</span>'
- el('fxNote').textContent='当前为静帧模式。下方可拖动对比实拍与深度。'
  document.querySelector('.fxTabs').hidden=true
  document.querySelectorAll('button.fxPair').forEach(b=>b.disabled=true)
 }

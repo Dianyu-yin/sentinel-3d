@@ -8,8 +8,8 @@
 <title>从门口到窗边 · 陪伴式哨兵机器人</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/room0.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=depth3">
-<script defer src="app.js?v=depth3"></script>
+<link rel="stylesheet" href="site.css?v=depth4">
+<script defer src="app.js?v=depth4"></script>
 </head>
 <body>
 <a class="skip" href="#scene">跳到三维房间</a>
@@ -113,26 +113,23 @@
    </div>
    <button id="fxReset" aria-label="复位点云视角" title="复位视角" hidden><svg><use href="#restore"/></svg></button>
   </div>
-  <div id="fxSteps" hidden>
+  <div id="fxSteps" aria-label="选择步骤或拖动进度条" hidden>
    <button id="fxPlay">暂停</button>
    <div><div class="fxStops"><button>深度反投影</button><button>多帧叠加</button><button>TSDF 融合</button><button>表面贴图</button></div>
    <input id="fxSeek" type="range" aria-label="融合演示进度" min="0" max="20" step=".01" value="0"></div>
   </div>
-  <div id="fxViews" hidden><button>全景</button><button>床沿</button><button>电视柜</button><button id="fxPaint">几何着色</button></div>
+  <div id="fxViews" aria-label="选择机位和着色方式" hidden><button>全景</button><button>床沿</button><button>电视柜</button><button id="fxPaint">几何着色</button></div>
  </div>
- <p class="fxNote" id="fxNote">点选任一组照片查看深度点云，拖动画面旋转，滚轮或双指缩放。</p>
- <details id="fxMore"><summary>数据与对比方法</summary>两段手持录像共选取 114 个视角，VGGT 估计每帧的相机位姿和相对深度。用两段录像中共同出现的桌角等特征校正机位。图中三组照片是其中三个视角的局部，亮处较近。<br>融合前，按机位对齐各帧的深度点。融合后，从经过 TSDF 融合、碎片清理和平滑的表面采样。两边各取 171,000 个点，视角、点径和剖切范围相同。选择几何着色可以排除原图颜色的影响。<br>动画呈现离线计算的结果，扫描线表示显示进度。对比体现整套处理的差异，不能单独衡量 TSDF 精度。房间为相对尺度。</details>
 </section>
 <div class="wide explain">
 <div class="ex-copy">
 <h2>同一视角下的<br>距离与颜色</h2>
 <p>床铺离镜头更近，在深度图里更亮。后面的电视和墙面距离更远，显示为深紫色。</p>
 <p>VGGT 估计每个像素的相对深度。两次绕过床尾时都能看见窗边的桌角，我们据此校准机位，再用 TSDF 融合多帧深度。</p>
-<small>本组在电脑上离线重建。首屏漫游使用轻量网格，漫游点云取自网格顶点。机位由模型估计，深色缺口为未显示的表面。房间仅有相对尺度。</small>
 </div>
 <figure class="depth-instrument">
 <div id="depth"><img src="assets/camera.webp" loading="lazy" width="590" height="1049" alt="实拍中的床和书桌"><img src="assets/depth.webp" loading="lazy" width="294" height="518" alt="同一帧的相对深度图，近处亮，远处暗"><i></i><input id="wipe" aria-label="对比实拍与深度" type="range" min="0" max="100" value="48"></div>
-<figcaption>拖动白线对比实拍与深度，亮处更近。</figcaption>
+<figcaption>拖动白线对比实拍与深度</figcaption>
 </figure>
 <div class="measure"><div><strong>114</strong><span>建模视角</span></div><div><strong>113</strong><span>贴图视角</span></div><div><strong>约 155 万</strong><span>原始网格三角面</span></div></div>
 </div>
@@ -167,7 +164,7 @@
 <div class="detect-copy">
 <div id="terms" role="group" aria-label="选择照片内的物品"></div>
 <output id="found" role="status">正在载入检测结果…</output>
-<small>点选照片和物品，查看 Grounding DINO Tiny 预先检测的结果。这里展示得分不低于 0.40 的精选样例，分数表示图文匹配程度。</small>
+
 </div>
 </div>
 </section>
@@ -179,7 +176,7 @@
 <p>两支笔同时入镜，只替换颜色词。试着切换下方目标，看看同一帧里两支笔的匹配分数。</p>
 <div class="switch" aria-label="切换目标词"><button data-pen="0" aria-pressed="true">red pen</button><button data-pen="1" aria-pressed="false">blue pen</button></div>
 <div class="bars"><label>红笔<i><b></b></i><output></output></label><label>蓝笔<i><b></b></i><output></output></label></div>
-<small>本组第 653 帧的模型得分。散点图展示 92 个文本向量，拖动可以换个角度看。实际选框由 Grounding DINO Tiny 完成。</small></div>
+</div>
 </div>
 </section>
 <section id="voice" class="wide experiment" aria-labelledby="voice-title">
@@ -190,7 +187,7 @@
 <div class="switch"><button data-answer="0" aria-pressed="true">录音 A</button><button data-answer="1" aria-pressed="false">录音 B</button></div>
 <div class="listeners"><button id="listen" aria-pressed="false"><svg><use href="#play"/></svg><span>听原声</span></button><button id="listenReply" aria-pressed="false"><svg><use href="#play"/></svg><span>听回答</span></button></div>
 <output id="playing" role="status"></output>
-<div id="replyCaption"></div><blockquote id="answer"></blockquote><small>两段原声各 3 秒。频谱越亮，频带能量越高。语气标签来自模型估计。录音 B 只播放回答的结尾。</small></div>
+<div id="replyCaption"></div><blockquote id="answer"></blockquote></div>
 </div>
 </section>
 <section id="drive" class="wide experiment" aria-labelledby="drive-title">
@@ -199,7 +196,7 @@
 <video width="504" height="736" data-src="assets/follow.mp4" poster="assets/follow.webp" playsinline muted preload="none" controls aria-label="小车跟随行人的实机外拍，无声"></video>
 <div><h3>先转向，再跟上</h3><p>小车从车载画面中估计人有多远。人体框越矮，人通常越远。方向连续两帧对准且距离较远时，Arduino UNO 才允许车轮向前转。</p>
 <label class="height-label" for="heightCtrl">人体框占画面高度 <output id="percent"></output></label><input type="range" min="45" max="95" value="65" id="heightCtrl">
-<p id="motion" aria-live="polite"></p><small>拖动滑块模拟已对准的情况。框高低于 70% 时判远，达到 80% 时停止前进，中间沿用上次判断。丢失目标后停车，按下 STOP 可以交回蓝牙遥控。</small></div>
+<p id="motion" aria-live="polite"></p></div>
 </div>
 </section>
 <footer id="team"><div class="wide foot">
