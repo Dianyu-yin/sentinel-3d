@@ -8,8 +8,8 @@
 <title>从门口到窗边 · 陪伴式哨兵机器人</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/room0.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=scene2">
-<script defer src="app.js?v=scene2"></script>
+<link rel="stylesheet" href="site.css?v=depth3">
+<script defer src="app.js?v=depth3"></script>
 </head>
 <body>
 <a class="skip" href="#scene">跳到三维房间</a>
@@ -43,7 +43,7 @@
 <div class="intro">
 <p class="course"><span>上海交通大学</span>工程学导论 · 第五组</p>
 <h1>从门口<br>到窗边</h1>
-<p class="lead">两段手持录像，114 个视角。<br>沿拍摄路线，回看这间客房的<br class="extra">三维重建过程。</p>
+<p class="lead">两段手持录像，114 个视角。<br>回放路线，或<a class="fxLink" href="#fusion">查看点云融合对比 ↘</a></p>
 <button id="start" class="primary"><svg><use href="#play"/></svg><span>播放重建</span></button>
 </div>
 <div id="scene" tabindex="0" role="region" aria-busy="true" aria-label="三维客房，拖动旋转、双指缩放。方向键旋转，加减号缩放，Home 复位。">
@@ -86,12 +86,49 @@
 
 <noscript>请在浏览器中开启 JavaScript 以旋转房间。上图为完整的重建结果。</noscript>
 </div>
+<section class="wide" id="fusion" aria-label="多视角深度融合">
+ <div class="fxHeading">
+  <h2>从深度点云到房间表面</h2>
+  <div class="fxTabs" role="group" aria-label="重建演示">
+   <button id="fxProcess" aria-pressed="true">重建过程</button>
+   <button id="fxCompare" aria-pressed="false">融合对比</button>
+  </div>
+ </div>
+ <div id="fxBoard">
+  <div class="fxGallery">
+   <div class="fxPair fxNames"><strong>实拍视角</strong><span></span><strong>相对深度</strong></div>
+   <button class="fxPair" aria-label="门口深度点云"><img src="assets/step00.webp" alt="门口" loading="lazy"><span>→</span><img src="assets/depth-bed.webp" alt="门口深度图" loading="lazy"></button>
+   <button class="fxPair" aria-label="电视柜深度点云"><img src="assets/camera.webp" alt="电视柜" loading="lazy"><span>→</span><img src="assets/depth.webp" alt="电视柜深度图" loading="lazy"></button>
+   <button class="fxPair" aria-label="窗边深度点云"><img src="assets/step31.webp" alt="窗边" loading="lazy"><span>→</span><img src="assets/depth-window.webp" alt="窗边深度图" loading="lazy"></button>
+   <div class="fxScale">远<i></i>近</div>
+  </div>
+  <div id="fxBox">
+   <img id="fxStill" src="assets/room0.webp" alt="客房融合后模型">
+   <canvas id="fxCanvas" hidden aria-label="三维点云，拖动旋转，双指缩放"></canvas>
+   <div id="fxStory"><strong>多视角重建</strong><span>由拍摄位置和像素深度还原房间。</span></div>
+   <div id="fxScan" hidden></div>
+   <div id="fxSplitter" hidden>
+    <span id="fxLeft">融合前 · 点云叠加</span><span id="fxRight">融合后 · 表面采样</span>
+    <div id="fxHandle" role="slider" aria-label="融合前后分界线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"><b>↔</b></div>
+   </div>
+   <button id="fxReset" aria-label="复位点云视角" title="复位视角" hidden><svg><use href="#restore"/></svg></button>
+  </div>
+  <div id="fxSteps" hidden>
+   <button id="fxPlay">暂停</button>
+   <div><div class="fxStops"><button>深度反投影</button><button>多帧叠加</button><button>TSDF 融合</button><button>表面贴图</button></div>
+   <input id="fxSeek" type="range" aria-label="融合演示进度" min="0" max="20" step=".01" value="0"></div>
+  </div>
+  <div id="fxViews" hidden><button>全景</button><button>床沿</button><button>电视柜</button><button id="fxPaint">几何着色</button></div>
+ </div>
+ <p class="fxNote" id="fxNote">点选任一组照片查看深度点云，拖动画面旋转，滚轮或双指缩放。</p>
+ <details id="fxMore"><summary>数据与对比方法</summary>两段手持录像共选取 114 个视角，VGGT 估计每帧的相机位姿和相对深度。用两段录像中共同出现的桌角等特征校正机位。图中三组照片是其中三个视角的局部，亮处较近。<br>融合前，按机位对齐各帧的深度点。融合后，从经过 TSDF 融合、碎片清理和平滑的表面采样。两边各取 171,000 个点，视角、点径和剖切范围相同。选择几何着色可以排除原图颜色的影响。<br>动画呈现离线计算的结果，扫描线表示显示进度。对比体现整套处理的差异，不能单独衡量 TSDF 精度。房间为相对尺度。</details>
+</section>
 <div class="wide explain">
 <div class="ex-copy">
-<h2>两段录像，<br>同一个桌角</h2>
-<p>两次绕过床尾，镜头都拍到了窗边的书桌。我们用桌角等重叠特征校对两段录像的相机位置，再把它们拼进同一个坐标系。</p>
-<p>VGGT 估计相机位姿和每个像素的深度，TSDF 融合多帧深度，生成表面网格。最后，把照片里的颜色贴回网格。</p>
-<small>本组在电脑上离线重建。网页用轻量网格显示纹理，点云取自网格顶点。机位由模型估计，深色缺口为未显示的表面。房间仅有相对尺度。</small>
+<h2>同一视角下的<br>距离与颜色</h2>
+<p>床铺离镜头更近，在深度图里更亮。后面的电视和墙面距离更远，显示为深紫色。</p>
+<p>VGGT 估计每个像素的相对深度。两次绕过床尾时都能看见窗边的桌角，我们据此校准机位，再用 TSDF 融合多帧深度。</p>
+<small>本组在电脑上离线重建。首屏漫游使用轻量网格，漫游点云取自网格顶点。机位由模型估计，深色缺口为未显示的表面。房间仅有相对尺度。</small>
 </div>
 <figure class="depth-instrument">
 <div id="depth"><img src="assets/camera.webp" loading="lazy" width="590" height="1049" alt="实拍中的床和书桌"><img src="assets/depth.webp" loading="lazy" width="294" height="518" alt="同一帧的相对深度图，近处亮，远处暗"><i></i><input id="wipe" aria-label="对比实拍与深度" type="range" min="0" max="100" value="48"></div>

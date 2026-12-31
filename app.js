@@ -138,7 +138,7 @@ function fullscreen(on){
  el('expand').title=el('expand').getAttribute('aria-label')
  el('expand').querySelector('use').setAttribute('href',on?'#shrink':'#full')
  document.querySelector('.mast').inert=on
- for(const box of document.querySelectorAll('.explain,#machine,#demo,#team'))box.inert=on
+ for(const box of document.querySelectorAll('#fusion,.explain,#machine,#demo,#team'))box.inert=on
  resize()
 }
 // 无 WebGL 时加减键使用静态图的局部放大。
@@ -236,7 +236,7 @@ async function mount(){
  tip.textContent='正在加载三维房间…'
  slowLink=setTimeout(()=>{el('lite').hidden=false},4500)
  try{
-  const {createViewer}=await import('./lib/viewer.js')
+  const {createViewer}=await import('./lib/viewer.js?v=depth3')
   scene=await createViewer(el('scene'),el('canvas'),{measure,drag,feedback,load,topOff})
   loaded();el('canvas').hidden=false;el('still').hidden=true
   document.body.dataset.mode='interactive'
@@ -252,7 +252,35 @@ async function mount(){
 const startView=entry.get('view')
 if(startView==='compare'){chooseFrame(16);photo(true)}
 if(startView==='cloud'||startView==='wire')el(startView).click()
-mount()
+// 在扫码首屏不提前请求点集。无 WebGL、流量不足时保留三组深度图和下方对照。
+function fusionPictures(){
+ el('fxBoard').classList.add('static')
+ el('fxStill').hidden=false;el('fxCanvas').hidden=true;el('fxReset').hidden=true
+ el('fxSteps').hidden=el('fxViews').hidden=el('fxSplitter').hidden=el('fxScan').hidden=true
+ el('fxStory').hidden=false
+ el('fxStory').innerHTML='<strong>TSDF 融合结果</strong><span>114 个视角的深度融合成同一间房。</span>'
+ el('fxNote').textContent='当前为静帧模式。下方可拖动对比实拍与深度。'
+ document.querySelector('.fxTabs').hidden=true
+ document.querySelectorAll('button.fxPair').forEach(b=>b.disabled=true)
+}
+let fusionInit
+// 用户在数据到达前选择对比时，保留选择，加载完成后直接显示。
+function requestFusion(){
+ if(!scene||fusionInit)return
+ el('fxStory').firstElementChild.textContent='正在载入点云…'
+ fusionInit=scene.openFusion().catch(fusionPictures)
+}
+el('fxCompare').onclick=()=>{
+ el('fxProcess').setAttribute('aria-pressed','false');el('fxCompare').setAttribute('aria-pressed','true');requestFusion()
+}
+el('fxProcess').onclick=()=>{
+ el('fxProcess').setAttribute('aria-pressed','true');el('fxCompare').setAttribute('aria-pressed','false');requestFusion()
+}
+mount().then(()=>{
+ if(!scene){fusionPictures();return}
+ const observer=new IntersectionObserver(rows=>{if(rows[0].isIntersecting){observer.disconnect();requestFusion()}},{rootMargin:'60px'})
+ observer.observe(el('fxBoard'))
+})
 
 // 只在导航按钮打开时显示移动端目录。
 function menu(on){
